@@ -38,6 +38,20 @@ export const Snow: Story = {
   beforeEach: mockToday("2026-12-15"),
 };
 
+/** Neige accumulée en bas de l'écran (20 px), qui fond ensuite. Durée raccourcie pour la démonstration. */
+export const SnowPileSmall: Story = {
+  name: "Neige accumulée (20 px)",
+  args: { snowPileHeight: 20, snowDuration: 10 },
+  beforeEach: mockToday("2026-12-15"),
+};
+
+/** Neige accumulée en bas de l'écran (44 px), qui fond ensuite. Durée raccourcie pour la démonstration. */
+export const SnowPileLarge: Story = {
+  name: "Neige accumulée (44 px)",
+  args: { snowPileHeight: 44, snowDuration: 10 },
+  beforeEach: mockToday("2026-12-15"),
+};
+
 /** Citrouilles et chauves-souris, du 25 octobre au 2 novembre. */
 export const Halloween: Story = {
   name: "Halloween (31 octobre)",

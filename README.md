@@ -159,4 +159,10 @@ const storagePrefix = import.meta.env.VITE_LOCALSTORAGE_KEY;
 <SeasonalEffectsSettings storagePrefix={storagePrefix} />  // page profil (nécessite <Toaster />)
 ```
 
+`snowPileHeight` (px, 0 par défaut) fait s'accumuler la neige en bas de l'écran : elle tombe pendant `snowDuration` secondes (180 par défaut), puis fond et disparaît. Dans ce mode, rien ne s'affiche si l'utilisateur a activé la réduction des animations.
+
+```tsx
+<SeasonalEffects storagePrefix={storagePrefix} snowPileHeight={20} />
+```
+
 Les hooks `useSnowEffect` / `useHalloweenEffect` et les prédicats `isSnowSeason` / `isHalloweenSeason` sont exportés pour une interface sur mesure. Les libellés `seasonal.*` sont surchargeables comme les autres.

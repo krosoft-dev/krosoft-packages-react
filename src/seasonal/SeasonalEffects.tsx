@@ -1,7 +1,7 @@
 import React from "react";
 import { HalloweenEffect } from "./HalloweenEffect";
-import type { SeasonalEffectProps } from "./SeasonalEffectProps";
 import { SnowEffect } from "./SnowEffect";
+import type { SnowEffectProps } from "./SnowEffectProps";
 
 /**
  * Tous les effets saisonniers, à monter une fois à la racine de l'application.
@@ -12,9 +12,9 @@ import { SnowEffect } from "./SnowEffect";
  * <SeasonalEffects storagePrefix={import.meta.env.VITE_LOCALSTORAGE_KEY} />
  * ```
  */
-export const SeasonalEffects = ({ storagePrefix }: SeasonalEffectProps): React.JSX.Element => (
+export const SeasonalEffects = ({ storagePrefix, snowPileHeight, snowDuration }: SnowEffectProps): React.JSX.Element => (
   <>
-    <SnowEffect storagePrefix={storagePrefix} />
+    <SnowEffect storagePrefix={storagePrefix} snowPileHeight={snowPileHeight} snowDuration={snowDuration} />
     <HalloweenEffect storagePrefix={storagePrefix} />
   </>
 );

@@ -1,15 +1,11 @@
+import type { i18n } from "i18next";
 import fr from "../locales/fr.json";
 import { KROSOFT_NAMESPACE } from "./krosoftLocales";
 
 export type InterpolationValues = Record<string, string | number>;
 
 /** Sous-ensemble d'i18next utile pour traduire hors d'un composant. */
-// Syntaxe méthode volontaire : ses paramètres sont bivariants, ce qui laisse passer
-// le `TFunction` surchargé d'i18next sans imposer son type complet.
-export interface I18nTranslator {
-  t(key: string, options?: Record<string, unknown>): string;
-  exists(key: string, options?: Record<string, unknown>): boolean;
-}
+export type I18nTranslator = Pick<i18n, "t" | "exists">;
 
 /** Lit une clé pointée dans les traductions françaises embarquées. */
 export const readBundled = (key: string): string | undefined => {
