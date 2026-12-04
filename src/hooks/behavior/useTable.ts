@@ -5,6 +5,43 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useDebounce } from "./useDebounce";
 
+type SortDirection = "asc" | "desc";
+
+type TableState = {
+  page: number;
+  search: string;
+  sortField: string;
+  sortDirection: SortDirection;
+};
+
+type TableUrlParams = Record<"page" | "search" | "sortField" | "sortDirection", string | null>;
+
+type TableDefaults = {
+  sortField: string;
+  sortDirection: SortDirection;
+};
+
+const readTableState = (searchParams: URLSearchParams, defaults: TableDefaults): TableState => ({
+  page: parseInt(searchParams.get("page") || pageDefault.toString(), 10),
+  search: searchParams.get("search") || "",
+  sortField: searchParams.get("sortField") || defaults.sortField,
+  sortDirection: (searchParams.get("sortDirection") as SortDirection | null) || defaults.sortDirection,
+});
+
+const toTableUrlParams = (state: TableState, defaults: TableDefaults): TableUrlParams => ({
+  page: state.page === pageDefault ? null : state.page.toString(),
+  search: state.search.trim() || null,
+  sortField: state.sortField && state.sortField !== defaults.sortField ? state.sortField : null,
+  sortDirection: state.sortDirection !== defaults.sortDirection ? state.sortDirection : null,
+});
+
+const areSameTableUrlParams = (left: TableUrlParams | null, right: TableUrlParams): boolean =>
+  left !== null &&
+  left.page === right.page &&
+  left.search === right.search &&
+  left.sortField === right.sortField &&
+  left.sortDirection === right.sortDirection;
+
 interface UseTableProps<TQueryParams, TResult> {
   queryKey: string[];
   queryFn: (queryParams: TQueryParams, sortOptions: SortOption[]) => Promise<PaginationResult<TResult>>;
@@ -32,13 +69,13 @@ export const useTable = <TQueryParams extends PaginationQuery, TResult>({
 }: UseTableProps<TQueryParams, TResult>) => {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Read initial values from URL
-  const initPage = parseInt(searchParams.get("page") || pageDefault.toString(), 10);
-  const initSearch = searchParams.get("search") || "";
-  const initSortField = searchParams.get("sortField") || defaultSortField;
-  const initSortDirection = (searchParams.get("sortDirection") as "asc" | "desc") || defaultSortDirection;
+  const defaults = useMemo<TableDefaults>(
+    () => ({ sortField: defaultSortField, sortDirection: defaultSortDirection }),
+    [defaultSortField, defaultSortDirection],
+  );
+  const [initialState] = useState(() => readTableState(searchParams, defaults));
 
-  const [pageNumber, setPageNumber] = useState(initPage);
+  const [pageNumber, setPageNumber] = useState(initialState.page);
   const [pageSize, setPageSizeState] = useState(defaultPageSize);
 
   // Changer la taille de page repart de la première page : conserver la page courante
@@ -47,9 +84,9 @@ export const useTable = <TQueryParams extends PaginationQuery, TResult>({
     setPageSizeState(size);
     setPageNumber(pageDefault);
   }, []);
-  const [search, setSearch] = useState(initSearch);
-  const [sortField, setSortField] = useState(initSortField);
-  const [sortDirection, setSortDirection] = useState<"asc" | "desc">(initSortDirection);
+  const [search, setSearch] = useState(initialState.search);
+  const [sortField, setSortField] = useState(initialState.sortField);
+  const [sortDirection, setSortDirection] = useState<SortDirection>(initialState.sortDirection);
 
   // `search` alimente l'input et reste donc immédiat ; seule la valeur débouncée déclenche
   // la requête, la synchronisation d'URL et le retour à la première page.
@@ -66,43 +103,47 @@ export const useTable = <TQueryParams extends PaginationQuery, TResult>({
     prevSearchRef.current = debouncedSearch;
   }, [debouncedSearch, pageNumber]);
 
-  // Sync state changes to URL
+  // Paramètres d'URL correspondant au dernier état synchronisé (écrit par la table ou relu depuis l'URL).
+  const syncedUrlParamsRef = useRef<TableUrlParams | null>(null);
+
+  // N'écrit que si l'état a changé depuis la dernière synchro : sinon un changement d'URL venu de l'extérieur
+  // (lien vers la page courante, retour arrière) serait écrasé par l'état encore périmé.
   useEffect(() => {
+    const target = toTableUrlParams({ page: pageNumber, search: debouncedSearch, sortField, sortDirection }, defaults);
+    if (areSameTableUrlParams(syncedUrlParamsRef.current, target)) {
+      return;
+    }
+    syncedUrlParamsRef.current = target;
     setSearchParams(
       params => {
-        // Page
-        if (pageNumber === pageDefault) {
-          params.delete("page");
-        } else {
-          params.set("page", pageNumber.toString());
-        }
-
-        // Search
-        if (debouncedSearch.trim()) {
-          params.set("search", debouncedSearch.trim());
-        } else {
-          params.delete("search");
-        }
-
-        // Sort field
-        if (sortField && sortField !== defaultSortField) {
-          params.set("sortField", sortField);
-        } else {
-          params.delete("sortField");
-        }
-
-        // Sort direction
-        if (sortDirection !== defaultSortDirection) {
-          params.set("sortDirection", sortDirection);
-        } else {
-          params.delete("sortDirection");
-        }
-
+        Object.entries(target).forEach(([key, value]) => {
+          if (value === null) {
+            params.delete(key);
+          } else {
+            params.set(key, value);
+          }
+        });
         return params;
       },
       { replace: true },
     );
-  }, [pageNumber, debouncedSearch, sortField, sortDirection, defaultSortField, defaultSortDirection, setSearchParams]);
+  }, [pageNumber, debouncedSearch, sortField, sortDirection, defaults, setSearchParams]);
+
+  // Déclaré après l'écriture : l'URL ne diffère du dernier état synchronisé que si elle a changé de l'extérieur.
+  useEffect(() => {
+    const urlState = readTableState(searchParams, defaults);
+    const urlParams = toTableUrlParams(urlState, defaults);
+    if (syncedUrlParamsRef.current === null || areSameTableUrlParams(syncedUrlParamsRef.current, urlParams)) {
+      return;
+    }
+    syncedUrlParamsRef.current = urlParams;
+    prevSearchRef.current = urlState.search;
+    setPageNumber(urlState.page);
+    setSearch(urlState.search);
+    flushSearch(urlState.search);
+    setSortField(urlState.sortField);
+    setSortDirection(urlState.sortDirection);
+  }, [searchParams, defaults, flushSearch]);
 
   const queryParams = useMemo(
     () =>
