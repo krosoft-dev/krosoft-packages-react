@@ -4,6 +4,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppTabs } from "../../../../src/components/core/tabs/AppTabs";
 import type { AppTabsProps } from "../../../../src/components/core/tabs/AppTabs";
+import { TABLE_URL_PARAMS } from "../../../../src/hooks/behavior/useTable";
 import type { TabConfig } from "../../../../src/types/TabConfig";
 
 const tabs: TabConfig[] = [
@@ -99,6 +100,37 @@ describe("AppTabs", () => {
     const search = new URLSearchParams(screen.getByTestId("search").textContent ?? "");
     expect(search.get("tab")).toBe("parent");
     expect(search.get("subtab")).toBe("roles");
+  });
+
+  it("efface les paramètres listés dans resetParamsOnChange au changement d'onglet", () => {
+    render(
+      <MemoryRouter
+        initialEntries={[
+          { pathname: "/", search: "?keep=1&tab=users&page=3&search=abc&sortField=deliveringCount&sortDirection=desc", state: { from: "/back" } },
+        ]}
+      >
+        <AppTabs tabs={tabs} resetParamsOnChange={TABLE_URL_PARAMS} />
+        <LocationSpy />
+      </MemoryRouter>,
+    );
+
+    fireEvent.focus(screen.getByRole("tab", { name: "Rôles" }));
+
+    const search = new URLSearchParams(screen.getByTestId("search").textContent ?? "");
+    expect(search.get("tab")).toBe("roles");
+    expect(search.get("keep")).toBe("1");
+    expect(TABLE_URL_PARAMS.filter(param => search.has(param))).toEqual([]);
+    expect(screen.getByTestId("state").textContent).toBe(JSON.stringify({ from: "/back" }));
+  });
+
+  it("garde le paramètre d'onglet même s'il figure dans resetParamsOnChange", () => {
+    renderTabs("/?tab=users&filter=x", { resetParamsOnChange: ["tab", "filter"] });
+
+    fireEvent.focus(screen.getByRole("tab", { name: "Rôles" }));
+
+    const search = new URLSearchParams(screen.getByTestId("search").textContent ?? "");
+    expect(search.get("tab")).toBe("roles");
+    expect(search.has("filter")).toBe(false);
   });
 
   it("ramène l'onglet actif dans la zone visible de la liste", () => {

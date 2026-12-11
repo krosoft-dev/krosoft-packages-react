@@ -2,6 +2,8 @@ import type { TabConfig } from "@/types/TabConfig";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FileText, Settings, Users } from "lucide-react";
 import { AppTabs } from "@/components/core/tabs/AppTabs";
+import { TABLE_URL_PARAMS } from "@/hooks/behavior/useTable";
+import { useSearchParams } from "react-router-dom";
 
 const makeContent = (label: string) => (_id: string | null | undefined) => (
   <div className="p-4 rounded-lg border bg-muted/30 text-sm text-muted-foreground">
@@ -150,4 +152,37 @@ export const ScrollableTabs: Story = {
       <AppTabs {...args} />
     </div>
   ),
+};
+
+// Chaque onglet porte sa propre table : les paramètres de useTable (page, recherche, tri) d'un onglet
+// n'ont pas de sens pour l'autre et sont effacés au changement d'onglet. "keep" est conservé.
+export const ResetParamsOnChange: Story = {
+  args: {
+    tabs: basicTabs,
+    resetParamsOnChange: TABLE_URL_PARAMS,
+  },
+  render: function Render(args) {
+    const [searchParams, setSearchParams] = useSearchParams();
+    const simulateTableState = (): void => {
+      setSearchParams(params => {
+        params.set("page", "3");
+        params.set("sortField", "createdAt");
+        params.set("sortDirection", "desc");
+        params.set("keep", "1");
+        return params;
+      });
+    };
+
+    return (
+      <div className="space-y-3">
+        <div className="flex items-center gap-2 text-sm">
+          <button type="button" className="rounded border px-2 py-1" onClick={simulateTableState}>
+            Simuler page 3 + tri
+          </button>
+          <code>?{searchParams.toString()}</code>
+        </div>
+        <AppTabs {...args} />
+      </div>
+    );
+  },
 };
