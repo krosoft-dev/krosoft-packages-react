@@ -1,7 +1,12 @@
 import { useDataTable } from "@/hooks/ui/useDataTable";
 import { useFixedColumns } from "@/hooks/ui/useFixedColumns";
-import React, { useMemo } from "react";
-import { pageSizeDefault as DEFAULT_PAGE_SIZE, pagesSizes as DEFAULT_PAGE_SIZE_OPTIONS } from "../../../constants/datatable";
+import { useNarrowContainer } from "@/hooks/ui/useNarrowContainer";
+import React, { useMemo, useRef } from "react";
+import {
+  COMPACT_ACTIONS_MAX_WIDTH,
+  pageSizeDefault as DEFAULT_PAGE_SIZE,
+  pagesSizes as DEFAULT_PAGE_SIZE_OPTIONS,
+} from "../../../constants/datatable";
 import { TableBody } from "./TableBody";
 import { TableBulkActions } from "./TableBulkActions";
 import { TableHeader } from "./TableHeader";
@@ -26,7 +31,9 @@ export function DataTable<T>({ data, isLoading = false, error = null, config, se
   const draggableColumns = config.draggableColumns ?? false;
   const resizableColumns = config.resizableColumns ?? false;
   const columnVisibility = config.columnVisibility ?? false;
-  const fixedActions = config.fixedActions ?? false;
+  const fixedActions = config.fixedActions ?? true;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const compactActions = useNarrowContainer(scrollRef, COMPACT_ACTIONS_MAX_WIDTH);
 
   const {
     sortColumn,
@@ -101,7 +108,7 @@ export function DataTable<T>({ data, isLoading = false, error = null, config, se
       )}
 
       <div className="w-full bg-card rounded-surface border border-border overflow-hidden">
-        <div className="overflow-x-auto">
+        <div ref={scrollRef} className="overflow-x-auto">
           <table ref={tableRef} className="w-full">
             <TableHeader
               hasBulkActions={hasBulkActions}
@@ -159,6 +166,7 @@ export function DataTable<T>({ data, isLoading = false, error = null, config, se
               columns={columns}
               resizableColumns={resizableColumns}
               fixedColumns={fixedColumns}
+              compactActions={compactActions}
             />
           </table>
         </div>

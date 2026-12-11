@@ -9,9 +9,11 @@ import { DataTableRowAction } from "@/types/DataTableRowAction";
 export interface TableActionsProps<T> {
   actions: DataTableRowAction<T>[];
   row: T;
+  // Force l'icône seule sur toutes les actions en ligne qui en ont une (conteneur étroit).
+  compact?: boolean;
 }
 
-export function TableActions<T>({ actions, row }: TableActionsProps<T>): React.JSX.Element | null {
+export function TableActions<T>({ actions, row, compact = false }: TableActionsProps<T>): React.JSX.Element | null {
   const { t } = useKrosoftTranslation();
   const visibleActions = actions.filter(action => action.visible === undefined || action.visible(row));
 
@@ -31,7 +33,7 @@ export function TableActions<T>({ actions, row }: TableActionsProps<T>): React.J
           const label = t(action.labelKey);
           const disabled = action.disabled?.(row) ?? false;
           // Sans icône, un bouton « icône seule » serait vide : on garde alors le libellé.
-          const iconOnly = action.iconOnly === true && Icon !== undefined;
+          const iconOnly = (action.iconOnly === true || compact) && Icon !== undefined;
 
           if (iconOnly) {
             return (

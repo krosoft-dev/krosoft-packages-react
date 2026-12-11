@@ -32,6 +32,7 @@ export interface TableBodyProps<T> {
   resizableColumns?: boolean;
   // Décalages mesurés sur l'en-tête : le corps ne décide pas de ce qui est figé, il suit.
   fixedColumns?: Record<string, FixedColumnOffset>;
+  compactActions?: boolean;
 }
 
 export function TableBody<T>({
@@ -57,6 +58,7 @@ export function TableBody<T>({
   dense = false,
   resizableColumns = false,
   fixedColumns = {},
+  compactActions = false,
 }: TableBodyProps<T>): React.JSX.Element {
   const { t } = useKrosoftTranslation();
   const loadingText = t(messages?.loadingKey ?? "states.loading");
@@ -205,7 +207,7 @@ export function TableBody<T>({
               >
                 {actions !== undefined && actions.length > 0 ? (
                   <div className="flex items-center justify-end">
-                    <TableActions actions={actions} row={row} />
+                    <TableActions actions={actions} row={row} compact={compactActions} />
                   </div>
                 ) : null}
               </td>

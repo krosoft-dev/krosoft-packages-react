@@ -66,7 +66,10 @@ export interface DataTableConfig<T> {
    * Le package fournit `localStorageColumnVisibility("factures.colonnes")`.
    */
   columnVisibilityStorage?: DataTableColumnVisibilityStorage;
-  /** Fige la colonne des actions (et du réglage des colonnes) sur le bord droit. */
+  /**
+   * Fige la colonne des actions (et du réglage des colonnes) sur le bord droit, dès que le tableau
+   * déborde en largeur. Par défaut : `true`.
+   */
   fixedActions?: boolean;
   /** Tri initial en mode local. Par défaut : première colonne `sortable`, ordre ascendant. */
   defaultSort?: { column: string; direction: "asc" | "desc" };

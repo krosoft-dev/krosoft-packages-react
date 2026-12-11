@@ -1,8 +1,8 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createInstance } from "i18next";
 import * as React from "react";
 import { I18nextProvider } from "react-i18next";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DataTable } from "../../../../src/components/core/table/DataTable";
 import { ACTIONS_COLUMN_KEY, SELECTION_COLUMN_KEY } from "../../../../src/helpers/table.helper";
 import type { DataTableColumn } from "../../../../src/types/DataTableColumn";
@@ -54,6 +54,20 @@ const stubColumnWidths = (widths: Record<string, number>): void => {
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
     const key = this.getAttribute("data-column-key") ?? "";
     return { width: widths[key] ?? 0, height: 0, top: 0, left: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) };
+  });
+};
+
+// Largeurs du conteneur de défilement : sans elles, jsdom voit un tableau qui ne déborde jamais.
+const stubScrollContainer = ({ clientWidth, scrollWidth, scrollLeft = 0 }: { clientWidth: number; scrollWidth: number; scrollLeft?: number }): void => {
+  const isScrollContainer = (element: HTMLElement): boolean => element.classList.contains("overflow-x-auto");
+  vi.spyOn(Element.prototype, "scrollLeft", "get").mockImplementation(function (this: Element) {
+    return this instanceof HTMLElement && isScrollContainer(this) ? scrollLeft : 0;
+  });
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
+    return isScrollContainer(this) ? clientWidth : 0;
+  });
+  vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(function (this: HTMLElement) {
+    return isScrollContainer(this) ? scrollWidth : 0;
   });
 };
 
@@ -414,6 +428,10 @@ describe("DataTable — navigation au clic", () => {
 });
 
 describe("DataTable — colonnes figées", () => {
+  beforeEach(() => {
+    stubScrollContainer({ clientWidth: 2000, scrollWidth: 3000 });
+  });
+
   it("accroche l'en-tête au même bord et au même décalage que ses cellules", () => {
     const container = renderTable();
 
@@ -509,6 +527,109 @@ describe("DataTable — colonnes figées", () => {
     );
 
     expect(headerCell(container, SELECTION_COLUMN_KEY).getAttribute("data-fixed-side")).toBeNull();
+  });
+
+  it("fige la colonne des actions par défaut", () => {
+    const container = renderTable({ config: { actions: [{ labelKey: "Modifier", onClick: () => undefined }] } });
+
+    const header = headerCell(container, ACTIONS_COLUMN_KEY);
+    expect(header.getAttribute("data-fixed-side")).toBe("right");
+    expect(header.className).toContain("sticky");
+  });
+
+  it("laisse la colonne des actions dans le flux quand fixedActions vaut false", () => {
+    const container = renderTable({ config: { fixedActions: false, actions: [{ labelKey: "Modifier", onClick: () => undefined }] } });
+
+    expect(headerCell(container, ACTIONS_COLUMN_KEY).getAttribute("data-fixed-side")).toBeNull();
+    expect(headerCell(container, ACTIONS_COLUMN_KEY).className).not.toContain("sticky");
+  });
+
+  it("ne fige rien quand le tableau tient dans son conteneur", () => {
+    stubScrollContainer({ clientWidth: 2000, scrollWidth: 2000 });
+
+    const container = renderTable({ config: { actions: [{ labelKey: "Modifier", onClick: () => undefined }] } });
+
+    for (const key of ["name", "role", ACTIONS_COLUMN_KEY]) {
+      expect(headerCell(container, key).className).not.toContain("sticky");
+      expect(bodyCells(container, key).every(cell => !cell.className.includes("sticky"))).toBe(true);
+    }
+  });
+
+  it("relâche les colonnes de gauche quand les colonnes figées dépassent 40 % du conteneur", () => {
+    stubScrollContainer({ clientWidth: 600, scrollWidth: 1200 });
+    stubColumnWidths({ name: 200, role: 50, [ACTIONS_COLUMN_KEY]: 40 });
+
+    const container = renderTable({ config: { actions: [{ labelKey: "Modifier", onClick: () => undefined }] } });
+
+    expect(headerCell(container, "name").className).not.toContain("sticky");
+    expect(bodyCells(container, "name").every(cell => !cell.className.includes("sticky"))).toBe(true);
+    expect(headerCell(container, ACTIONS_COLUMN_KEY).style.right).toBe("0px");
+    expect(headerCell(container, "role").style.right).toBe("40px");
+  });
+
+  describe("séparation des colonnes figées", () => {
+    const classes = (cell: HTMLElement): string[] => cell.className.split(/\s+/);
+    // La bordure reste en permanence, seule l'ombre suit le défilement.
+    const isMarked = (cell: HTMLElement): boolean => classes(cell).includes("border-border") && classes(cell).includes("after:opacity-100");
+    const isQuiet = (cell: HTMLElement): boolean => classes(cell).includes("border-border") && classes(cell).includes("after:opacity-0");
+    const actions = [{ labelKey: "Modifier", onClick: () => undefined }];
+
+    it("marque seulement le bord droit en début de défilement", () => {
+      stubScrollContainer({ clientWidth: 2000, scrollWidth: 3000, scrollLeft: 0 });
+
+      const container = renderTable({ config: { columns: [{ key: "name", headerKey: "Name", fixed: "left" }, { key: "email", headerKey: "Email" }], actions } });
+
+      expect(isMarked(headerCell(container, ACTIONS_COLUMN_KEY))).toBe(true);
+      expect(bodyCells(container, ACTIONS_COLUMN_KEY).every(isMarked)).toBe(true);
+      expect(isQuiet(headerCell(container, "name"))).toBe(true);
+    });
+
+    it("marque seulement le bord gauche en fin de défilement", () => {
+      stubScrollContainer({ clientWidth: 2000, scrollWidth: 3000, scrollLeft: 1000 });
+
+      const container = renderTable({ config: { columns: [{ key: "name", headerKey: "Name", fixed: "left" }, { key: "email", headerKey: "Email" }], actions } });
+
+      expect(isQuiet(headerCell(container, ACTIONS_COLUMN_KEY))).toBe(true);
+      expect(isMarked(headerCell(container, "name"))).toBe(true);
+      expect(bodyCells(container, "name").every(isMarked)).toBe(true);
+    });
+
+    it("ne marque que la colonne figée qui donne sur la zone qui défile", () => {
+      stubScrollContainer({ clientWidth: 2000, scrollWidth: 3000, scrollLeft: 500 });
+
+      const container = renderTable({ config: { actions } });
+
+      expect(isMarked(headerCell(container, "role"))).toBe(true);
+      expect(classes(headerCell(container, ACTIONS_COLUMN_KEY))).not.toContain("after:opacity-100");
+      expect(classes(headerCell(container, ACTIONS_COLUMN_KEY))).not.toContain("border-l");
+    });
+
+    it("met à jour la séparation au défilement", () => {
+      stubScrollContainer({ clientWidth: 2000, scrollWidth: 3000, scrollLeft: 0 });
+      const container = renderTable({ config: { columns: [{ key: "name", headerKey: "Name", fixed: "left" }, { key: "email", headerKey: "Email" }], actions } });
+      expect(isQuiet(headerCell(container, "name"))).toBe(true);
+
+      stubScrollContainer({ clientWidth: 2000, scrollWidth: 3000, scrollLeft: 1000 });
+      const scroller = container.querySelector(".overflow-x-auto");
+      if (scroller === null) {
+        throw new Error("Conteneur de défilement introuvable");
+      }
+      act(() => {
+        fireEvent.scroll(scroller);
+      });
+
+      expect(isMarked(headerCell(container, "name"))).toBe(true);
+      expect(isQuiet(headerCell(container, ACTIONS_COLUMN_KEY))).toBe(true);
+    });
+  });
+
+  it("garde les colonnes de gauche figées sous le seuil de 40 %", () => {
+    stubScrollContainer({ clientWidth: 1000, scrollWidth: 1200 });
+    stubColumnWidths({ name: 200, role: 50, [ACTIONS_COLUMN_KEY]: 40 });
+
+    const container = renderTable({ config: { actions: [{ labelKey: "Modifier", onClick: () => undefined }] } });
+
+    expect(headerCell(container, "name").style.left).toBe("0px");
   });
 });
 
@@ -621,6 +742,32 @@ describe("DataTable — actions en icône seule", () => {
     const container = renderTable({ config: { actions: [{ labelKey: "Copier le lien", iconOnly: true, onClick: () => undefined }] } });
 
     expect(bodyCells(container, ACTIONS_COLUMN_KEY)[0].querySelector("button")?.textContent).toBe("Copier le lien");
+  });
+
+  it("passe les actions en icône seule quand le conteneur est étroit", () => {
+    stubScrollContainer({ clientWidth: 400, scrollWidth: 400 });
+
+    const container = renderTable({ config: { actions: [{ labelKey: "Exécuter", icon: LinkIcon, onClick: () => undefined }] } });
+
+    const button = bodyCells(container, ACTIONS_COLUMN_KEY)[0].querySelector("button");
+    expect(button?.getAttribute("aria-label")).toBe("Exécuter");
+    expect(button?.textContent).toBe("");
+  });
+
+  it("garde le libellé des actions sans icône quand le conteneur est étroit", () => {
+    stubScrollContainer({ clientWidth: 400, scrollWidth: 400 });
+
+    const container = renderTable({ config: { actions: [{ labelKey: "Exécuter", onClick: () => undefined }] } });
+
+    expect(bodyCells(container, ACTIONS_COLUMN_KEY)[0].querySelector("button")?.textContent).toBe("Exécuter");
+  });
+
+  it("garde le libellé quand le conteneur est assez large", () => {
+    stubScrollContainer({ clientWidth: 1200, scrollWidth: 1200 });
+
+    const container = renderTable({ config: { actions: [{ labelKey: "Exécuter", icon: LinkIcon, onClick: () => undefined }] } });
+
+    expect(bodyCells(container, ACTIONS_COLUMN_KEY)[0].querySelector("button")?.textContent).toBe("Exécuter");
   });
 
   it("ne change rien au rendu par défaut", () => {
