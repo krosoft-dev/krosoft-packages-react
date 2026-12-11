@@ -40,8 +40,8 @@ const meta: Meta<typeof FiltersContainer> = {
       description: {
         component:
           "Barre de filtres d'un tableau : recherche + filtres passés en `children` + bouton de réinitialisation. " +
-          "Sous 768px de largeur de fenêtre, bascule automatiquement en tiroir mobile (`FiltersMobileDrawer`). " +
-          "Réduisez la fenêtre du navigateur pour voir le rendu mobile.",
+          "Sur mobile (fenêtre < 768px), les filtres passent dans un tiroir du bas (`FiltersMobileDrawer`). Au-delà, quand la largeur du conteneur passe sous `compactBelow` (768px par défaut), ils passent dans un panneau latéral (`FiltersSheet`). " +
+          "La story `Compact` force un conteneur étroit.",
       },
     },
   },
@@ -68,6 +68,19 @@ export const Default: Story = {
   args: {
     activeFiltersCount: 1,
   },
+};
+
+export const Compact: Story = {
+  args: {
+    activeFiltersCount: 1,
+  },
+  decorators: [
+    Story => (
+      <div className="w-[600px]">
+        <Story />
+      </div>
+    ),
+  ],
 };
 
 export const SearchOnly: Story = {
