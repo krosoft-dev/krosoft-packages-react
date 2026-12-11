@@ -48,6 +48,12 @@ const edgeBorder: Record<"left" | "right", string> = {
   right: "border-l border-border",
 };
 
+// Ombre peinte hors de la cellule, côté zone qui défile, dans le pseudo-élément `::after`.
+const edgeShadow: Record<"left" | "right", string> = {
+  left: "after:left-full after:bg-gradient-to-r",
+  right: "after:right-full after:bg-gradient-to-l",
+};
+
 export interface FixedCellProps {
   className: string;
   style: React.CSSProperties;
@@ -75,8 +81,17 @@ export function getFixedCellProps(offset: FixedColumnOffset | undefined, variant
       isHeader ? "z-20" : "z-10",
       "before:absolute before:inset-0 before:-z-10 before:pointer-events-none",
       isHeader ? "before:bg-muted/50" : "group-hover:before:bg-muted/50",
-      // Séparation posée du seul côté qui donne sur la zone qui défile.
-      offset.isEdge ? edgeBorder[offset.side] : "",
+      // Séparation posée du seul côté qui donne sur la zone qui défile. L'ombre ne s'ajoute que
+      // quand du contenu passe dessous : seule, la bordure s'y perd, surtout en thème sombre.
+      offset.isEdge
+        ? [
+            edgeBorder[offset.side],
+            edgeShadow[offset.side],
+            "after:absolute after:inset-y-0 after:w-2 after:pointer-events-none after:transition-opacity",
+            "after:from-black/10 after:to-transparent dark:after:from-black/50",
+            offset.hasContentUnder ? "after:opacity-100" : "after:opacity-0",
+          ].join(" ")
+        : "",
     ]
       .filter(Boolean)
       .join(" "),

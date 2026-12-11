@@ -44,8 +44,8 @@ describe("getFixedCellProps", () => {
   });
 
   it("rend la cellule collante et pose le calque de fond, avec un z-index d'en-tête supérieur", () => {
-    const header = getFixedCellProps({ side: "left", offset: 0, isEdge: false }, "header");
-    const body = getFixedCellProps({ side: "left", offset: 0, isEdge: false }, "body");
+    const header = getFixedCellProps({ side: "left", offset: 0, isEdge: false, hasContentUnder: false }, "header");
+    const body = getFixedCellProps({ side: "left", offset: 0, isEdge: false, hasContentUnder: false }, "body");
 
     expect(header.className).toContain("sticky");
     expect(header.className).toContain("z-20");
@@ -56,12 +56,21 @@ describe("getFixedCellProps", () => {
   });
 
   it("positionne la cellule selon le bord et n'ajoute la séparation que sur une colonne de bord", () => {
-    const left = getFixedCellProps({ side: "left", offset: 120, isEdge: true }, "body");
-    const right = getFixedCellProps({ side: "right", offset: 40, isEdge: false }, "body");
+    const left = getFixedCellProps({ side: "left", offset: 120, isEdge: true, hasContentUnder: true }, "body");
+    const right = getFixedCellProps({ side: "right", offset: 40, isEdge: false, hasContentUnder: true }, "body");
 
     expect(left.style).toEqual({ left: 120 });
     expect(left.className).toContain("border-r border-border");
     expect(right.style).toEqual({ right: 40 });
     expect(right.className).not.toContain("border-l");
+    expect(right.className).not.toContain("after:");
+  });
+
+  it("garde la bordure en permanence et n'ajoute l'ombre que quand du contenu passe dessous", () => {
+    const marked = getFixedCellProps({ side: "right", offset: 0, isEdge: true, hasContentUnder: true }, "body").className.split(" ");
+    const quiet = getFixedCellProps({ side: "right", offset: 0, isEdge: true, hasContentUnder: false }, "body").className.split(" ");
+
+    expect(marked).toEqual(expect.arrayContaining(["border-l", "border-border", "after:right-full", "after:opacity-100"]));
+    expect(quiet).toEqual(expect.arrayContaining(["border-l", "border-border", "after:opacity-0"]));
   });
 });
