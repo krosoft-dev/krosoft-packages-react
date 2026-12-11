@@ -37,12 +37,12 @@ export function FiltersMobileDrawer({ children, activeFiltersCount = 0, onReset,
           )}
         </Button>
       </DrawerTrigger>
-      <DrawerContent>
+      <DrawerContent className="max-h-[85dvh]">
         <DrawerHeader>
           <DrawerTitle>{t("filters.title")}</DrawerTitle>
         </DrawerHeader>
-        <div className="flex flex-col gap-4 px-4 pb-4">{children}</div>
-        <DrawerFooter className="flex-row gap-2">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">{children}</div>
+        <DrawerFooter className="flex-row gap-2 border-t">
           <Button variant="outline" onClick={handleReset} className="flex-1">
             <FilterXIcon className="h-4 w-4 mr-2" />
             {t("filters.reset")}
