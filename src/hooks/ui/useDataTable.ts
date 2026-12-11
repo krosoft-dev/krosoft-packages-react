@@ -85,7 +85,6 @@ export function useDataTable<T>({
   const draggedColumn = useRef<string | null>(null);
   const dragOverColumn = useRef<string | null>(null);
 
-  const hasActions = actions !== undefined && actions.length > 0;
   const hasBulkActions = bulkActions !== undefined && bulkActions.length > 0;
 
   const orderedColumns = useMemo(() => {
@@ -113,8 +112,6 @@ export function useDataTable<T>({
   const columnWidths = useMemo(() => {
     return columns.reduce<Record<string, number>>((acc, col) => ({ ...acc, [col.key]: widthOverrides[col.key] ?? col.minWidth ?? DEFAULT_COLUMN_WIDTH }), {});
   }, [columns, widthOverrides]);
-
-  const colSpanCount = visibleColumnsArray.length + (hasBulkActions ? 1 : 0) + (hasActions || columnVisibility ? 1 : 0);
 
   const totalItems = totalRows ?? data.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
@@ -281,6 +278,14 @@ export function useDataTable<T>({
     }
     return sortedData.slice(startIndex, endIndex);
   }, [sortedData, startIndex, endIndex, totalRows]);
+
+  // Jugé sur la page affichée : une colonne figée sans aucune action visible ne serait qu'une bande vide.
+  const hasActions = useMemo(
+    () => actions !== undefined && paginatedData.some(row => actions.some(action => action.visible === undefined || action.visible(row))),
+    [actions, paginatedData],
+  );
+
+  const colSpanCount = visibleColumnsArray.length + (hasBulkActions ? 1 : 0) + (hasActions || columnVisibility ? 1 : 0);
 
   // En mode contrôlé, l'application seule fait évoluer l'état : on se contente de la prévenir.
   // Sinon l'état local est mis à jour et, si un stockage est fourni, recopié dedans.
