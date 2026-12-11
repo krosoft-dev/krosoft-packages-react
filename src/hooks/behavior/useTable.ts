@@ -14,7 +14,10 @@ type TableState = {
   sortDirection: SortDirection;
 };
 
-type TableUrlParams = Record<"page" | "search" | "sortField" | "sortDirection", string | null>;
+/** Paramètres d'URL écrits par `useTable`, à passer à `AppTabs.resetParamsOnChange` quand chaque onglet porte sa propre table. */
+export const TABLE_URL_PARAMS = ["page", "search", "sortField", "sortDirection"] as const;
+
+type TableUrlParams = Record<(typeof TABLE_URL_PARAMS)[number], string | null>;
 
 type TableDefaults = {
   sortField: string;

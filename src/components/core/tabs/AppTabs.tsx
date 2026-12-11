@@ -14,9 +14,11 @@ export interface AppTabsProps<T = unknown> {
   // imbriqués : chaque niveau doit utiliser un nom distinct (ex. "tab" / "subtab") sinon les
   // deux se synchronisent sur la même valeur et la navigation casse.
   paramName?: string;
+  /** Paramètres d'URL effacés au changement d'onglet (ex. `TABLE_URL_PARAMS` quand chaque onglet porte sa propre table). */
+  resetParamsOnChange?: readonly string[];
 }
 
-export function AppTabs({ tabs, itemId, item, fit, paramName = "tab" }: AppTabsProps): React.JSX.Element {
+export function AppTabs({ tabs, itemId, item, fit, paramName = "tab", resetParamsOnChange }: AppTabsProps): React.JSX.Element {
   const { t } = useKrosoftTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
@@ -29,6 +31,9 @@ export function AppTabs({ tabs, itemId, item, fit, paramName = "tab" }: AppTabsP
     // On repart des params existants au lieu d'un objet vide : sinon changer d'onglet effacerait
     // tous les autres query params (filtres, et surtout l'onglet d'un AppTabs parent en cas d'imbrication).
     const newSearchParams = new URLSearchParams(searchParams);
+    for (const param of resetParamsOnChange ?? []) {
+      newSearchParams.delete(param);
+    }
     newSearchParams.set(paramName, value);
     // Conserve le state (URL de retour) que setSearchParams effacerait sinon.
     setSearchParams(newSearchParams, { state: location.state as unknown });

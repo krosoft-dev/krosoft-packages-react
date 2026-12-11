@@ -10,5 +10,5 @@ export { useNavigateWithBack } from "./useNavigateWithBack";
 export type { DialogState } from "./useDialog";
 export { usePage } from "./usePage";
 export { useSidebar } from "./useSidebar";
-export { useTable } from "./useTable";
+export { TABLE_URL_PARAMS, useTable } from "./useTable";
 export { parseDateRange, serializeDateRange, URL_DATE_FORMAT, useUrlArrayState, useUrlDateRangeState, useUrlNumberState, useUrlState } from "./useUrlState";
