@@ -537,6 +537,30 @@ describe("DataTable — colonnes figées", () => {
     expect(header.className).toContain("sticky");
   });
 
+  it("n'affiche pas la colonne des actions quand aucune ligne de la page n'en a de visible", () => {
+    const container = renderTable({ config: { actions: [{ labelKey: "Supprimer", visible: () => false, onClick: () => undefined }] } });
+
+    expect(container.querySelector(`thead th[data-column-key="${ACTIONS_COLUMN_KEY}"]`)).toBeNull();
+    expect(Array.from(container.querySelectorAll<HTMLTableRowElement>("tbody tr")).every(row => row.cells.length === 3)).toBe(true);
+  });
+
+  it("garde la colonne des actions dès qu'une ligne de la page en a une visible", () => {
+    const container = renderTable({ config: { actions: [{ labelKey: "Supprimer", visible: row => row.id === "2", onClick: () => undefined }] } });
+
+    expect(headerCell(container, ACTIONS_COLUMN_KEY)).not.toBeNull();
+    const [first, second] = bodyCells(container, ACTIONS_COLUMN_KEY);
+    expect(first.querySelector("button")).toBeNull();
+    expect(second.querySelector("button")?.textContent).toBe("Supprimer");
+  });
+
+  it("garde la colonne quand le réglage des colonnes est actif, même sans action visible", () => {
+    const container = renderTable({
+      config: { columnVisibility: true, actions: [{ labelKey: "Supprimer", visible: () => false, onClick: () => undefined }] },
+    });
+
+    expect(headerCell(container, ACTIONS_COLUMN_KEY)).not.toBeNull();
+  });
+
   it("laisse la colonne des actions dans le flux quand fixedActions vaut false", () => {
     const container = renderTable({ config: { fixedActions: false, actions: [{ labelKey: "Modifier", onClick: () => undefined }] } });
 
