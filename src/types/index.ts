@@ -17,6 +17,7 @@ export * from "./DateRangeValue";
 export * from "./FilterFieldConfig";
 export * from "./FilterSection";
 export * from "./forms";
+export * from "./MultiSelectFilter";
 export * from "./TabConfig";
 export * from "./UseDataTableProps";
 export * from "./UseDataTableResult";
