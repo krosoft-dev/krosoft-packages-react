@@ -1,8 +1,20 @@
 import { useKrosoftTranslation } from "@/i18n";
 import React, { useMemo, useState } from "react";
 import { Command as CommandPrimitive } from "cmdk";
-import { CheckIcon, ChevronDownIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, controlFilterWidthClass, controlTriggerClass } from "@/components/ui";
+import { CheckIcon, ChevronDownIcon, PlusIcon, SearchIcon } from "lucide-react";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  controlFilterWidthClass,
+  controlTriggerClass,
+} from "@/components/ui";
+import { ClearableTrigger } from "@/components/ui/clearable-trigger";
 import { cn } from "@/helpers/tailwind.helper";
 import type { SelectOption } from "@krosoft/core/types";
 import { renderOptionThumbnail, useOptionWindow } from "./select.helper";
@@ -71,8 +83,10 @@ export const SingleSelect = ({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const filterWidth = variant === "filter" ? controlFilterWidthClass : undefined;
+  const containerWidth = variant === "filter" ? "md:w-auto" : undefined;
 
   const hasValue = value !== undefined && value !== "";
+  const showClear = onClear !== undefined && hasValue && !disabled;
   const selectedOption = useMemo(() => (hasValue ? options.find(o => o.value === value) : undefined), [hasValue, options, value]);
   const selectedLabel = hasValue ? (selectedOption?.label ?? value) : undefined;
 
@@ -100,11 +114,11 @@ export const SingleSelect = ({
         <SelectTrigger
           {...triggerProps}
           className={cn(!hasValue && "text-muted-foreground", filterWidth, className)}
+          containerClassName={containerWidth}
+          showClear={showClear}
           onClear={
-            onClear !== undefined && hasValue && !disabled
-              ? e => {
-                  e.preventDefault();
-                  e.stopPropagation();
+            onClear !== undefined
+              ? () => {
                   onClear();
                 }
               : undefined
@@ -156,56 +170,57 @@ export const SingleSelect = ({
     handleOpenChange(false);
   };
 
+  const trigger = (
+    <PopoverTrigger asChild>
+      <button
+        {...triggerProps}
+        type="button"
+        role="combobox"
+        aria-expanded={open}
+        disabled={disabled}
+        className={cn(
+          controlTriggerClass,
+          "w-full",
+          filterWidth,
+          "data-[state=open]:ring-2 data-[state=open]:ring-ring data-[state=open]:ring-offset-2",
+          !hasValue && "text-muted-foreground",
+          className,
+        )}
+      >
+        {/* Marges explicites plutôt qu'un `gap` : `controlTriggerClass` applique `line-clamp-1`
+              à ce span, ce qui le passe en `-webkit-box` et neutralise la mise en page flex. */}
+        {/* `div` (et non `span`) : `controlTriggerClass` applique `[&>span]:line-clamp-1`, qui passe un
+              `span` direct en `-webkit-box` vertical et empilerait la vignette au-dessus du libellé. */}
+        <div className="flex min-w-0 items-center truncate">
+          {renderOptionThumbnail(selectedOption?.imageUrl, "mr-2 h-6 w-8")}
+          {selectedOption?.color && <span className="mr-2 size-2.5 shrink-0 rounded-full" style={{ backgroundColor: selectedOption.color }} />}
+          <span className="truncate">{selectedLabel ?? placeholder ?? t("select.placeholder")}</span>
+          {selectedOption?.description !== undefined && <span className="ml-1 truncate text-muted-foreground">({selectedOption.description})</span>}
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          {showClear && <span className="size-4" />}
+          <ChevronDownIcon className={cn("size-4 shrink-0 opacity-50 transition-transform", open && "rotate-180")} />
+        </div>
+      </button>
+    </PopoverTrigger>
+  );
+
   return (
     <Popover open={open} onOpenChange={handleOpenChange} modal={modal}>
-      <PopoverTrigger asChild>
-        <button
-          {...triggerProps}
-          type="button"
-          role="combobox"
-          aria-expanded={open}
-          disabled={disabled}
-          className={cn(
-            controlTriggerClass,
-            "w-full",
-            filterWidth,
-            "data-[state=open]:ring-2 data-[state=open]:ring-ring data-[state=open]:ring-offset-2",
-            !hasValue && "text-muted-foreground",
-            className,
-          )}
+      {onClear !== undefined ? (
+        <ClearableTrigger
+          clearLabel={t("select.clear")}
+          showClear={showClear}
+          onClear={() => {
+            onClear();
+          }}
+          className={containerWidth}
         >
-          {/* Marges explicites plutôt qu'un `gap` : `controlTriggerClass` applique `line-clamp-1`
-              à ce span, ce qui le passe en `-webkit-box` et neutralise la mise en page flex. */}
-          {/* `div` (et non `span`) : `controlTriggerClass` applique `[&>span]:line-clamp-1`, qui passe un
-              `span` direct en `-webkit-box` vertical et empilerait la vignette au-dessus du libellé. */}
-          <div className="flex min-w-0 items-center truncate">
-            {renderOptionThumbnail(selectedOption?.imageUrl, "mr-2 h-6 w-8")}
-            {selectedOption?.color && <span className="mr-2 size-2.5 shrink-0 rounded-full" style={{ backgroundColor: selectedOption.color }} />}
-            <span className="truncate">{selectedLabel ?? placeholder ?? t("select.placeholder")}</span>
-            {selectedOption?.description !== undefined && <span className="ml-1 truncate text-muted-foreground">({selectedOption.description})</span>}
-          </div>
-          <div className="flex items-center gap-1">
-            {onClear && hasValue && !disabled && (
-              <span
-                role="button"
-                tabIndex={-1}
-                onClick={e => {
-                  e.stopPropagation();
-                }}
-                onPointerDown={e => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onClear();
-                }}
-                className="text-muted-foreground hover:text-foreground"
-              >
-                <XIcon className="size-4" />
-              </span>
-            )}
-            <ChevronDownIcon className={cn("size-4 shrink-0 opacity-50 transition-transform", open && "rotate-180")} />
-          </div>
-        </button>
-      </PopoverTrigger>
+          {trigger}
+        </ClearableTrigger>
+      ) : (
+        trigger
+      )}
 
       <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
         {/* Primitives cmdk (nav clavier) restylées à l'identique de MultiSelect. Le filtrage ne porte

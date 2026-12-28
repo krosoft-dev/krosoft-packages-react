@@ -379,11 +379,10 @@ export const GenericForm = <T,>({
             <FormControl>
               <SelectTrigger
                 className={cn(hasError && "border-destructive")}
+                showClear={currentValue !== "" && !isFieldDisabled}
                 onClear={
-                  isNullable && currentValue
-                    ? e => {
-                        e.preventDefault();
-                        e.stopPropagation();
+                  isNullable
+                    ? () => {
                         formField.onChange(null);
                       }
                     : undefined

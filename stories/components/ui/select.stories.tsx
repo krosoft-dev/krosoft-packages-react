@@ -132,7 +132,7 @@ export const Clearable: Story = {
     return (
       <div className="flex flex-col gap-4 w-56">
         <Select value={value} onValueChange={setValue}>
-          <SelectTrigger onClear={value ? () => setValue("") : undefined}>
+          <SelectTrigger onClear={() => setValue("")} showClear={value !== ""}>
             <SelectValue placeholder="Choisir une option" />
           </SelectTrigger>
           <SelectContent>

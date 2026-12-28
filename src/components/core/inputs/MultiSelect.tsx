@@ -2,6 +2,7 @@ import { useKrosoftTranslation } from "@/i18n";
 import React, { useMemo, useState } from "react";
 import { Command as CommandPrimitive } from "cmdk";
 import { Badge, Checkbox, controlBaseClass, controlFilterWidthClass, controlTriggerClass, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
+import { ClearableTrigger } from "@/components/ui/clearable-trigger";
 import { ChevronDownIcon, SearchIcon, XIcon } from "lucide-react";
 import { cn } from "@/helpers/tailwind.helper";
 import type { SelectOption } from "@krosoft/core/types";
@@ -20,7 +21,10 @@ export interface MultiSelectOption extends SelectOption {
  * champ à son libellé et à son message d'erreur. Sous React 19 `ref` est une prop ordinaire, elle voyage
  * donc dans le spread : pas de `forwardRef`, qui effacerait en plus le générique `T` (voir aussi `SingleSelect`).
  */
-interface MultiSelectProps<T extends string = string> extends Omit<React.ComponentProps<"button">, "children" | "disabled" | "onChange" | "onToggle" | "value"> {
+interface MultiSelectProps<T extends string = string> extends Omit<
+  React.ComponentProps<"button">,
+  "children" | "disabled" | "onChange" | "onToggle" | "value"
+> {
   options: MultiSelectOption[];
   selected: T[];
   onToggle: (val: T) => void;
@@ -183,6 +187,8 @@ export const MultiSelect = <T extends string = string>({
 
   const selectedOptions = useMemo(() => selected.map(value => ({ value, option: options.find(o => o.value === value) })), [options, selected]);
 
+  const showClear = !isPill && selected.length > 0 && !disabled;
+
   const trigger = isPill ? (
     <button
       {...triggerProps}
@@ -223,23 +229,7 @@ export const MultiSelect = <T extends string = string>({
       <span className="truncate">{selected.length === 0 ? (placeholder ?? t("select.placeholder")) : visibleLabels.join(", ")}</span>
       <div className="flex shrink-0 items-center gap-1">
         {hiddenCount > 0 && <span className="rounded-control bg-muted px-1.5 py-0.5 text-xs font-medium text-foreground">+{hiddenCount}</span>}
-        {selected.length > 0 && !disabled && (
-          <span
-            role="button"
-            tabIndex={-1}
-            onClick={e => {
-              e.stopPropagation();
-            }}
-            onPointerDown={e => {
-              e.preventDefault();
-              e.stopPropagation();
-              clearAll();
-            }}
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <XIcon className="size-4" />
-          </span>
-        )}
+        {showClear && <span className="size-4" />}
         <ChevronDownIcon className={cn("size-4 opacity-50 shrink-0 transition-transform", open && "rotate-180")} />
       </div>
     </button>
@@ -273,82 +263,91 @@ export const MultiSelect = <T extends string = string>({
 
   return (
     <>
-    <Popover open={open} onOpenChange={handleOpenChange} modal={modal}>
-      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent className={cn("p-0", isPill ? "w-72 max-w-[var(--radix-popover-content-available-width)]" : "w-[var(--radix-popover-trigger-width)]")} align="start">
-        {/* cmdk pilote la nav clavier (↑/↓ + Entrée pour cocher). `shouldFilter={false}` : on garde
+      <Popover open={open} onOpenChange={handleOpenChange} modal={modal}>
+        {isPill ? (
+          <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+        ) : (
+          <ClearableTrigger clearLabel={t("select.clear")} showClear={showClear} onClear={clearAll} className={variant === "filter" ? "md:w-auto" : undefined}>
+            <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+          </ClearableTrigger>
+        )}
+        <PopoverContent
+          className={cn("p-0", isPill ? "w-72 max-w-[var(--radix-popover-content-available-width)]" : "w-[var(--radix-popover-trigger-width)]")}
+          align="start"
+        >
+          {/* cmdk pilote la nav clavier (↑/↓ + Entrée pour cocher). `shouldFilter={false}` : on garde
             notre filtrage manuel (`filteredOptions`), indispensable au "Tout sélectionner" qui ne
             porte que sur les options visibles. */}
-        <CommandPrimitive shouldFilter={false} className="flex flex-col">
-          {searchable ? (
-            <div className="border-b border-border p-2">
-              <div className="relative">
-                <SearchIcon className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-                <CommandPrimitive.Input
-                  value={query}
-                  onValueChange={handleQueryChange}
-                  placeholder={searchPlaceholder ?? t("search.placeholder")}
-                  className="w-full rounded-control bg-muted/50 py-1.5 pl-7 pr-2 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-ring"
-                  autoFocus
-                />
+          <CommandPrimitive shouldFilter={false} className="flex flex-col">
+            {searchable ? (
+              <div className="border-b border-border p-2">
+                <div className="relative">
+                  <SearchIcon className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                  <CommandPrimitive.Input
+                    value={query}
+                    onValueChange={handleQueryChange}
+                    placeholder={searchPlaceholder ?? t("search.placeholder")}
+                    className="w-full rounded-control bg-muted/50 py-1.5 pl-7 pr-2 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:ring-1 focus:ring-ring"
+                    autoFocus
+                  />
+                </div>
               </div>
-            </div>
-          ) : (
-            // Sans recherche visible, un input caché sert d'ancre de focus pour que cmdk capte les flèches.
-            <CommandPrimitive.Input autoFocus tabIndex={-1} className="sr-only" />
-          )}
-          <CommandPrimitive.List
-            ref={listRef}
-            onScroll={onScroll}
-            className={cn(
-              "flex flex-col max-h-56 overflow-y-auto overflow-x-hidden p-1.5 scrollbar-thin scrollbar-thumb-rounded scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-muted-foreground/20 [&::-webkit-scrollbar-track]:bg-transparent",
-              !virtualized && "gap-0.5",
+            ) : (
+              // Sans recherche visible, un input caché sert d'ancre de focus pour que cmdk capte les flèches.
+              <CommandPrimitive.Input autoFocus tabIndex={-1} className="sr-only" />
             )}
-          >
-            {filteredOptions.length === 0 && <p className="px-2 py-3 text-center text-xs text-muted-foreground">{t("states.noResult")}</p>}
-            {padTop > 0 && <div aria-hidden style={{ height: padTop }} />}
-            {/* cmdk pose toujours l'attribut `data-disabled` (`"true"` ou `"false"`) : cibler la valeur,
-                sinon le style grisé s'appliquerait à tous les items. */}
-            {visibleOptions.map(opt => (
-              <CommandPrimitive.Item
-                key={opt.value}
-                value={opt.value}
-                disabled={opt.disabled}
-                onSelect={() => {
-                  onToggle(opt.value as T);
-                }}
-                className="flex min-w-0 items-center gap-2.5 rounded-md px-2 py-2 text-sm cursor-pointer transition-colors data-[selected=true]:bg-muted data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50"
-              >
-                {/* Case présentational : c'est l'item cmdk (clic/Entrée) qui bascule, pas la case elle-même. */}
-                <span className="pointer-events-none shrink-0">
-                  <Checkbox checked={selected.includes(opt.value as T)} />
-                </span>
-                {renderOptionThumbnail(opt.imageUrl)}
-                {opt.color && <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: opt.color }} />}
-                {/* Libellés longs tronqués (ellipsis) plutôt que de forcer un défilement horizontal du panneau. */}
-                <span className="min-w-0 flex-1 truncate" title={opt.label}>
-                  {opt.label}
-                </span>
-              </CommandPrimitive.Item>
-            ))}
-            {padBottom > 0 && <div aria-hidden style={{ height: padBottom }} />}
-          </CommandPrimitive.List>
-        </CommandPrimitive>
-        {/* Masqué quand plus rien n'est basculable : le bouton serait sans effet. */}
-        {selectableValues.length > 0 && (
-          <div className="border-t border-border p-1.5">
-            <button
-              type="button"
-              onClick={handleToggleAll}
-              className="w-full rounded-md px-2 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition-colors text-center"
+            <CommandPrimitive.List
+              ref={listRef}
+              onScroll={onScroll}
+              className={cn(
+                "flex flex-col max-h-56 overflow-y-auto overflow-x-hidden p-1.5 scrollbar-thin scrollbar-thumb-rounded scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-muted-foreground/20 [&::-webkit-scrollbar-track]:bg-transparent",
+                !virtualized && "gap-0.5",
+              )}
             >
-              {isAllSelected ? t("filters.deselectAll") : t("filters.selectAll")}
-            </button>
-          </div>
-        )}
-      </PopoverContent>
-    </Popover>
-    {chipsRow}
+              {filteredOptions.length === 0 && <p className="px-2 py-3 text-center text-xs text-muted-foreground">{t("states.noResult")}</p>}
+              {padTop > 0 && <div aria-hidden style={{ height: padTop }} />}
+              {/* cmdk pose toujours l'attribut `data-disabled` (`"true"` ou `"false"`) : cibler la valeur,
+                sinon le style grisé s'appliquerait à tous les items. */}
+              {visibleOptions.map(opt => (
+                <CommandPrimitive.Item
+                  key={opt.value}
+                  value={opt.value}
+                  disabled={opt.disabled}
+                  onSelect={() => {
+                    onToggle(opt.value as T);
+                  }}
+                  className="flex min-w-0 items-center gap-2.5 rounded-md px-2 py-2 text-sm cursor-pointer transition-colors data-[selected=true]:bg-muted data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50"
+                >
+                  {/* Case présentational : c'est l'item cmdk (clic/Entrée) qui bascule, pas la case elle-même. */}
+                  <span className="pointer-events-none shrink-0">
+                    <Checkbox checked={selected.includes(opt.value as T)} />
+                  </span>
+                  {renderOptionThumbnail(opt.imageUrl)}
+                  {opt.color && <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: opt.color }} />}
+                  {/* Libellés longs tronqués (ellipsis) plutôt que de forcer un défilement horizontal du panneau. */}
+                  <span className="min-w-0 flex-1 truncate" title={opt.label}>
+                    {opt.label}
+                  </span>
+                </CommandPrimitive.Item>
+              ))}
+              {padBottom > 0 && <div aria-hidden style={{ height: padBottom }} />}
+            </CommandPrimitive.List>
+          </CommandPrimitive>
+          {/* Masqué quand plus rien n'est basculable : le bouton serait sans effet. */}
+          {selectableValues.length > 0 && (
+            <div className="border-t border-border p-1.5">
+              <button
+                type="button"
+                onClick={handleToggleAll}
+                className="w-full rounded-md px-2 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition-colors text-center"
+              >
+                {isAllSelected ? t("filters.deselectAll") : t("filters.selectAll")}
+              </button>
+            </div>
+          )}
+        </PopoverContent>
+      </Popover>
+      {chipsRow}
     </>
   );
 };

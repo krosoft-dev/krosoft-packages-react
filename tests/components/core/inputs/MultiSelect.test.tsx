@@ -115,14 +115,35 @@ describe("MultiSelect", () => {
   it("la croix du trigger conserve la sélection portée par une option désactivée", () => {
     const onSelectAll = vi.fn();
     const onClear = vi.fn();
-    const { container } = render(
-      <MultiSelect options={optionsAvecDesactivees} selected={["online", "offline"]} onToggle={noop} onClear={onClear} onSelectAll={onSelectAll} />,
-    );
+    render(<MultiSelect options={optionsAvecDesactivees} selected={["online", "offline"]} onToggle={noop} onClear={onClear} onSelectAll={onSelectAll} />);
 
-    fireEvent.pointerDown(container.querySelector('[role="button"]') as Element);
+    fireEvent.click(screen.getByLabelText("Effacer la sélection"));
 
     expect(onClear).not.toHaveBeenCalled();
     expect(onSelectAll).toHaveBeenCalledWith(["offline"]);
+  });
+
+  it("la croix est un vrai bouton, hors du trigger, qui efface sans ouvrir le panneau", () => {
+    const onClear = vi.fn();
+    const { container } = render(<MultiSelect options={options} selected={["online"]} onToggle={noop} onClear={onClear} />);
+
+    const croix = screen.getByRole("button", { name: "Effacer la sélection" });
+    fireEvent.click(croix);
+
+    expect(croix.tabIndex).toBe(0);
+    expect(container.querySelector("button button, button [role='button']")).toBeNull();
+    expect(onClear).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(container.querySelector("button"));
+    expect(screen.queryByText("Tout sélectionner")).toBeNull();
+  });
+
+  it.each([
+    ["sans sélection", [], false],
+    ["désactivé", ["online"], true],
+  ])("n'affiche pas la croix %s", (_cas, selected, disabled) => {
+    render(<MultiSelect options={options} selected={selected} disabled={disabled} onToggle={noop} onClear={noop} />);
+
+    expect(screen.queryByLabelText("Effacer la sélection")).toBeNull();
   });
 
   it("masque le bouton global quand aucune option n'est basculable", () => {
