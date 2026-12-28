@@ -51,7 +51,7 @@ describe("ConditionFilterGroup", () => {
   it("retirer une pastille retire sa condition", () => {
     const onChange = renderGroup([filesCount, folder]);
 
-    fireEvent.pointerDown(screen.getAllByLabelText("Retirer le filtre")[0]);
+    fireEvent.click(screen.getAllByLabelText("Retirer le filtre")[0]);
 
     expect(onChange).toHaveBeenCalledWith([folder]);
   });

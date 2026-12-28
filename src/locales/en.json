@@ -44,7 +44,8 @@
     "create": "Create “{{search}}”",
     "section": "Select a section",
     "theme": "Select a theme",
-    "language": "Select a language"
+    "language": "Select a language",
+    "clear": "Clear the selection"
   },
   "date": {
     "pickDate": "Select a date",

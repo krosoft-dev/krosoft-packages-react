@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React from "react";
 import { PlusIcon } from "lucide-react";
 import { cn } from "@/helpers/tailwind.helper";
 import { ConditionFilter, type ConditionFilterField, type ConditionFilterOperator, type ConditionFilterValue } from "./ConditionFilter";
@@ -38,10 +38,6 @@ export function ConditionFilterGroup({
   disabled = false,
   className,
 }: ConditionFilterGroupProps): React.ReactElement {
-  // La croix d'une pastille retire sa condition dès le `pointerdown` : les pastilles suivantes se décalent
-  // sous le curseur et le `click` qui suit ouvrirait le panneau de l'une d'elles. On l'absorbe.
-  const isRemovingRef = useRef(false);
-
   const add = (value: ConditionFilterValue | undefined): void => {
     if (value === undefined || values.some(v => isSameCondition(v, value))) {
       return;
@@ -51,7 +47,6 @@ export function ConditionFilterGroup({
 
   const replace = (index: number, value: ConditionFilterValue | undefined): void => {
     if (value === undefined) {
-      isRemovingRef.current = true;
       onChange(values.filter((_, i) => i !== index));
       return;
     }
@@ -60,24 +55,8 @@ export function ConditionFilterGroup({
 
   const isEmpty = values.length === 0;
 
-  const resetRemoving = (): void => {
-    isRemovingRef.current = false;
-  };
-  const swallowClickAfterRemove = (e: React.MouseEvent): void => {
-    if (isRemovingRef.current) {
-      isRemovingRef.current = false;
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  };
-
   return (
-    <div
-      className={cn("flex flex-wrap items-center gap-2", className)}
-      onPointerDownCapture={resetRemoving}
-      onKeyDownCapture={resetRemoving}
-      onClickCapture={swallowClickAfterRemove}
-    >
+    <div className={cn("flex flex-wrap items-center gap-2", className)}>
       {values.map((value, index) => (
         <ConditionFilter
           // Les conditions n'ont pas d'identifiant : l'index suffit, chaque pastille relit sa condition à l'ouverture.

@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { createRef } from "react";
+import * as React from "react";
+import { createRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SingleSelect } from "../../../../src/components/core/inputs/SingleSelect";
 
@@ -69,6 +70,57 @@ describe("SingleSelect", () => {
     expect(trigger.getAttribute("id")).toBe("type-field");
     expect(trigger.getAttribute("aria-describedby")).toBe("type-message");
     expect(trigger.getAttribute("aria-invalid")).toBe("true");
+  });
+});
+
+describe.each([
+  ["simple", false],
+  ["searchable", true],
+])("SingleSelect — croix d'effacement (%s)", (_mode, searchable) => {
+  const CROIX = "Effacer la sélection";
+
+  it("est un vrai bouton, hors du trigger, qui efface sans ouvrir le panneau et rend le focus au trigger", () => {
+    const Champ = (): React.ReactElement => {
+      const [value, setValue] = useState<string | undefined>("cron");
+      return (
+        <SingleSelect
+          searchable={searchable}
+          options={options}
+          value={value}
+          onChange={setValue}
+          onClear={() => {
+            setValue(undefined);
+          }}
+        />
+      );
+    };
+    render(<Champ />);
+
+    const trigger = screen.getByRole("combobox");
+    const croix = screen.getByRole("button", { name: CROIX });
+
+    expect(trigger.contains(croix)).toBe(false);
+    expect(croix.tabIndex).toBe(0);
+
+    fireEvent.click(croix);
+
+    expect(screen.queryByLabelText(CROIX)).toBeNull();
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(trigger.textContent).toContain("Sélectionner...");
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("est absente quand le champ est désactivé, vide ou sans onClear", () => {
+    const onClear = vi.fn();
+    render(
+      <>
+        <SingleSelect searchable={searchable} options={options} value="cron" onChange={vi.fn()} onClear={onClear} disabled />
+        <SingleSelect searchable={searchable} options={options} value={undefined} onChange={vi.fn()} onClear={onClear} />
+        <SingleSelect searchable={searchable} options={options} value="cron" onChange={vi.fn()} />
+      </>,
+    );
+
+    expect(screen.queryByLabelText(CROIX)).toBeNull();
   });
 });
 

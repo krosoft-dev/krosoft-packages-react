@@ -27,7 +27,7 @@ const renderFilters = (selectedStatuts: string[] = [], selectedVilles: string[] 
     />,
   );
 
-  return [...container.querySelectorAll("button")];
+  return [...container.querySelectorAll<HTMLButtonElement>("button[aria-haspopup='dialog']")];
 };
 
 const itemOf = (label: string): Element => screen.getByText(label, { selector: "[cmdk-item] span" });
@@ -88,9 +88,9 @@ describe("MultiSelectFilters", () => {
   });
 
   it("la croix du trigger vide le filtre", () => {
-    const [statutsTrigger] = renderFilters(["actif"], ["paris"]);
+    renderFilters(["actif"], ["paris"]);
 
-    fireEvent.pointerDown(statutsTrigger.querySelector('[role="button"]') as Element);
+    fireEvent.click(screen.getAllByLabelText("Effacer la sélection")[0]);
 
     expect(onStatutsChange).toHaveBeenCalledExactlyOnceWith([]);
     expect(onVillesChange).not.toHaveBeenCalled();

@@ -1,7 +1,19 @@
 import { useKrosoftTranslation } from "@/i18n";
 import React, { useState } from "react";
-import { Button, controlBaseClass, controlFilterWidthClass, Input, Label, Popover, PopoverContent, PopoverTrigger, ToggleGroup, ToggleGroupItem } from "@/components/ui";
-import { ChevronDownIcon, type LucideIcon, XIcon } from "lucide-react";
+import {
+  Button,
+  controlBaseClass,
+  controlFilterWidthClass,
+  Input,
+  Label,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@/components/ui";
+import { ClearableTrigger } from "@/components/ui/clearable-trigger";
+import { ChevronDownIcon, type LucideIcon } from "lucide-react";
 import { cn } from "@/helpers/tailwind.helper";
 import { SingleSelect, type SingleSelectOption } from "../inputs/SingleSelect";
 
@@ -58,7 +70,16 @@ const requiresValue = (operator?: ConditionFilterOperator): boolean => operator?
  * complète et validée (bouton « Appliquer » ou Entrée) : pas de requête à chaque frappe ni de
  * filtre à moitié saisi.
  */
-export function ConditionFilter({ fields, operators, value, onChange, labelKey, icon: Icon, disabled = false, className }: ConditionFilterProps): React.ReactElement {
+export function ConditionFilter({
+  fields,
+  operators,
+  value,
+  onChange,
+  labelKey,
+  icon: Icon,
+  disabled = false,
+  className,
+}: ConditionFilterProps): React.ReactElement {
   const { t } = useKrosoftTranslation();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Draft>({ value: "" });
@@ -66,6 +87,7 @@ export function ConditionFilter({ fields, operators, value, onChange, labelKey, 
   const appliedField = value !== undefined ? fields.find(f => f.value === value.field) : undefined;
   const appliedOperator = value !== undefined ? operators.find(o => o.value === value.operator) : undefined;
   const isApplied = value !== undefined;
+  const showClear = isApplied && !disabled;
 
   const draftOperator = operators.find(o => o.value === draft.operator);
   const draftNeedsValue = requiresValue(draftOperator);
@@ -101,55 +123,46 @@ export function ConditionFilter({ fields, operators, value, onChange, labelKey, 
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          disabled={disabled}
-          className={cn(
-            controlBaseClass,
-            "inline-flex items-center justify-between gap-1.5 whitespace-nowrap transition-colors",
-            isApplied ? "border-primary bg-primary/10 text-primary" : "hover:bg-muted",
-            !isApplied && controlFilterWidthClass,
-            className,
-          )}
-        >
-          <span className="flex min-w-0 items-center gap-1.5">
-            {Icon !== undefined && <Icon className="size-3.5 shrink-0 opacity-70" />}
-            <span className="truncate">
-              {value !== undefined ? (
-                <>
-                  {label} :{" "}
-                  <span className="font-semibold">{appliedField?.label ?? value.field}</span> {appliedOperator?.label ?? value.operator}
-                  {value.value !== "" && <span className="font-semibold"> {value.value}</span>}
-                </>
-              ) : (
-                label
-              )}
-            </span>
-          </span>
-          <span className="flex shrink-0 items-center gap-1">
-            {isApplied && !disabled && (
-              <span
-                role="button"
-                tabIndex={-1}
-                aria-label={t("filters.condition.clear")}
-                onClick={e => {
-                  e.stopPropagation();
-                }}
-                onPointerDown={e => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onChange(undefined);
-                }}
-                className="opacity-70 hover:opacity-100"
-              >
-                <XIcon className="size-3.5" />
-              </span>
+      <ClearableTrigger
+        size="sm"
+        clearLabel={t("filters.condition.clear")}
+        showClear={showClear}
+        onClear={clear}
+        className={isApplied ? "inline-flex w-auto" : "md:w-auto"}
+        clearClassName="text-primary opacity-70 hover:text-primary hover:opacity-100"
+      >
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            disabled={disabled}
+            className={cn(
+              controlBaseClass,
+              "inline-flex items-center justify-between gap-1.5 whitespace-nowrap transition-colors",
+              isApplied ? "border-primary bg-primary/10 text-primary" : "hover:bg-muted",
+              !isApplied && controlFilterWidthClass,
+              className,
             )}
-            <ChevronDownIcon className={cn("size-3.5 opacity-60 transition-transform", open && "rotate-180")} />
-          </span>
-        </button>
-      </PopoverTrigger>
+          >
+            <span className="flex min-w-0 items-center gap-1.5">
+              {Icon !== undefined && <Icon className="size-3.5 shrink-0 opacity-70" />}
+              <span className="truncate">
+                {value !== undefined ? (
+                  <>
+                    {label} : <span className="font-semibold">{appliedField?.label ?? value.field}</span> {appliedOperator?.label ?? value.operator}
+                    {value.value !== "" && <span className="font-semibold"> {value.value}</span>}
+                  </>
+                ) : (
+                  label
+                )}
+              </span>
+            </span>
+            <span className="flex shrink-0 items-center gap-1">
+              {showClear && <span className="size-3.5" />}
+              <ChevronDownIcon className={cn("size-3.5 opacity-60 transition-transform", open && "rotate-180")} />
+            </span>
+          </button>
+        </PopoverTrigger>
+      </ClearableTrigger>
       <PopoverContent align="start" className="w-80 space-y-4">
         <div className="space-y-1.5">
           <Label>{t("filters.condition.field")}</Label>
@@ -181,7 +194,13 @@ export function ConditionFilter({ fields, operators, value, onChange, labelKey, 
             }}
           >
             {operators.map(operator => (
-              <ToggleGroupItem key={operator.value} value={operator.value} title={operator.title} aria-label={operator.title ?? operator.label} className="min-w-9 px-2">
+              <ToggleGroupItem
+                key={operator.value}
+                value={operator.value}
+                title={operator.title}
+                aria-label={operator.title ?? operator.label}
+                className="min-w-9 px-2"
+              >
                 {operator.label}
               </ToggleGroupItem>
             ))}
@@ -205,7 +224,8 @@ export function ConditionFilter({ fields, operators, value, onChange, labelKey, 
                   apply();
                 }
               }}
-            />          </div>
+            />
+          </div>
         )}
 
         <div className="flex justify-end gap-2">

@@ -1,7 +1,9 @@
 import { cn } from "@/helpers/tailwind.helper";
 import * as SelectPrimitive from "@radix-ui/react-select";
-import { CheckIcon, ChevronDownIcon, ChevronUpIcon, XIcon } from "lucide-react";
+import { useKrosoftTranslation } from "@/i18n";
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import * as React from "react";
+import { ClearableTrigger } from "./clearable-trigger";
 import { controlTriggerClass } from "./control";
 
 const Select = SelectPrimitive.Root;
@@ -12,33 +14,39 @@ const SelectValue = SelectPrimitive.Value;
 
 type SelectTriggerProps = React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger> & {
   onClear?: (e: React.MouseEvent) => void;
+  /** Masque la croix sans démonter le déclencheur, qui garde ainsi le focus après un effacement. */
+  showClear?: boolean;
+  /** Classes du conteneur posé autour du déclencheur quand `onClear` est fourni. */
+  containerClassName?: string;
 };
 
 const SelectTrigger = React.forwardRef<React.ElementRef<typeof SelectPrimitive.Trigger>, SelectTriggerProps>(
-  ({ className, children, onClear, ...props }, ref) => (
-    <SelectPrimitive.Trigger ref={ref} className={cn(controlTriggerClass, "w-full placeholder:text-muted-foreground", className)} {...props}>
-      {children}
-      <div className="flex items-center gap-1">
-        {onClear && (
-          <span
-            role="button"
-            tabIndex={-1}
-            onPointerDown={e => {
-              e.preventDefault();
-              e.stopPropagation();
-              onClear(e);
-            }}
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <XIcon className="size-4" />
-          </span>
-        )}
-        <SelectPrimitive.Icon asChild>
-          <ChevronDownIcon className="size-4 opacity-50" />
-        </SelectPrimitive.Icon>
-      </div>
-    </SelectPrimitive.Trigger>
-  ),
+  ({ className, children, onClear, showClear = true, containerClassName, ...props }, ref) => {
+    const { t } = useKrosoftTranslation();
+    const hasClear = onClear !== undefined && showClear;
+
+    const trigger = (
+      <SelectPrimitive.Trigger ref={ref} className={cn(controlTriggerClass, "w-full placeholder:text-muted-foreground", className)} {...props}>
+        {children}
+        <div className="flex shrink-0 items-center gap-1">
+          {hasClear && <span className="size-4" />}
+          <SelectPrimitive.Icon asChild>
+            <ChevronDownIcon className="size-4 opacity-50" />
+          </SelectPrimitive.Icon>
+        </div>
+      </SelectPrimitive.Trigger>
+    );
+
+    if (onClear === undefined) {
+      return trigger;
+    }
+
+    return (
+      <ClearableTrigger clearLabel={t("select.clear")} showClear={hasClear} onClear={onClear} className={containerClassName}>
+        {trigger}
+      </ClearableTrigger>
+    );
+  },
 );
 SelectTrigger.displayName = SelectPrimitive.Trigger.displayName;
 
