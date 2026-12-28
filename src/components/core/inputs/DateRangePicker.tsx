@@ -31,8 +31,7 @@ export const DateRangePicker = ({ value, onChange, placeholder, className }: Dat
     }
   }, [open, value]);
 
-  const handleClear = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleClear = () => {
     onChange(undefined);
     setOpen(false);
   };
@@ -64,24 +63,26 @@ export const DateRangePicker = ({ value, onChange, placeholder, className }: Dat
   return (
     <div className={cn("grid gap-2", className)}>
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button id="date" variant="outline" className={cn("w-[300px] justify-start text-left font-normal", !value?.from && "text-muted-foreground")}>
-            <CalendarIcon className="mr-2 size-4" />
-            {formatRange(value)}
-            {value?.from && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label={t("date.clearPeriod")}
-                className="ml-auto h-5 w-5 opacity-50 hover:opacity-100"
-                onClick={handleClear}
-              >
-                <XIcon className="size-4" />
-              </Button>
-            )}
-          </Button>
-        </PopoverTrigger>
+        <div className="relative w-[300px]">
+          <PopoverTrigger asChild>
+            <Button id="date" variant="outline" className={cn("w-full justify-start text-left font-normal", !value?.from && "text-muted-foreground")}>
+              <CalendarIcon className="mr-2 size-4" />
+              {formatRange(value)}
+            </Button>
+          </PopoverTrigger>
+          {value?.from && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={t("date.clearPeriod")}
+              className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 opacity-50 hover:opacity-100"
+              onClick={handleClear}
+            >
+              <XIcon className="size-4" />
+            </Button>
+          )}
+        </div>
         <PopoverContent className="w-auto p-0" align="start" side="bottom" sideOffset={4}>
           <Calendar
             mode="range"
