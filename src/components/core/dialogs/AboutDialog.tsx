@@ -4,12 +4,18 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { cn } from "@/helpers/tailwind.helper";
 import { useDateFnsLocale, useKrosoftTranslation } from "@/i18n";
 
-/** Informations de build affichées par `AboutDialog`. */
+/** Informations de build affichées par `AboutDialog`, de même forme que la réponse JSON de `/info`. */
 export interface AboutInfo {
+  /** Présent dans `/info`, non affiché. */
+  status?: string;
   version: string;
   environment?: string;
   /** Date ISO (ou `Date`) formatée dans la langue courante ; une chaîne non parsable est affichée telle quelle. */
+  date?: string | Date;
+  /** @deprecated Utiliser `date`. */
   buildDate?: string | Date;
+  /** SHA complet du commit, affiché sur 7 caractères. */
+  sha?: string;
 }
 
 export interface AboutDialogProps {
@@ -30,7 +36,7 @@ const formatBuildDate = (value: string | Date, locale: Locale): string => {
 };
 
 /**
- * Popup « À propos » : logo optionnel, version, environnement et date de build.
+ * Popup « À propos » : logo optionnel, version, environnement, date de build et commit.
  *
  * Les valeurs viennent de l'application (en général des constantes injectées par
  * le `define` de Vite) ; les libellés `about.*` sont fournis par le package.
@@ -48,10 +54,13 @@ export const AboutDialog = ({ open, onOpenChange, info, logo, title = "about.tit
   const { t } = useKrosoftTranslation();
   const locale = useDateFnsLocale();
 
+  const buildDate = info.date ?? info.buildDate;
+
   const rows = [
     { label: t("about.version"), value: info.version },
     { label: t("about.environment"), value: info.environment },
-    { label: t("about.buildDate"), value: info.buildDate ? formatBuildDate(info.buildDate, locale) : undefined },
+    { label: t("about.buildDate"), value: buildDate ? formatBuildDate(buildDate, locale) : undefined },
+    { label: t("about.commit"), value: info.sha?.slice(0, 7) },
   ].filter(row => row.value);
 
   return (

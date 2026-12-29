@@ -36,14 +36,14 @@ const DialogWrapper = (args: AboutDialogProps): React.ReactElement => {
 export const Default: Story = {
   render: DialogWrapper,
   args: {
-    info: { version: "1.4.2", environment: "Staging", buildDate: "2026-10-27T17:50:38Z" },
+    info: { version: "1.4.2", environment: "Staging", date: "2026-10-27T17:50:38Z", sha: "4db145dba3c49c208696f366c3480a08c73a7451" },
   },
 };
 
 export const WithLogo: Story = {
   render: DialogWrapper,
   args: {
-    info: { version: "1.4.2", environment: "Production", buildDate: "2026-10-27T17:50:38Z" },
+    info: { version: "1.4.2", environment: "Production", date: "2026-10-27T17:50:38Z", sha: "4db145dba3c49c208696f366c3480a08c73a7451" },
     logo: <Sparkles className="size-12 text-primary" />,
   },
 };
