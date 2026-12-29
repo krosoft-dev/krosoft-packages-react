@@ -159,7 +159,8 @@
     "title": "À propos",
     "version": "Version",
     "environment": "Environnement",
-    "buildDate": "Date de build"
+    "buildDate": "Date de build",
+    "commit": "Commit"
   },
   "markdown": {
     "copyLink": "Copier le lien vers cette section",
