@@ -110,7 +110,7 @@
   },
   "devDependencies": {
     "@krosoft/core": "^0.0.85",
-    "@krosoft/tooling-eslint": "^0.0.42",
+    "@krosoft/tooling-eslint": "^0.0.43",
     "@krosoft/tooling-eslint-react": "^0.0.39",
     "@krosoft/tooling-prettier": "^0.0.24",
     "@krosoft/tooling-tsconfig-react": "^0.0.10",
