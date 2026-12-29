@@ -12,8 +12,6 @@ export interface AboutInfo {
   environment?: string;
   /** Date ISO (ou `Date`) formatée dans la langue courante ; une chaîne non parsable est affichée telle quelle. */
   date?: string | Date;
-  /** @deprecated Utiliser `date`. */
-  buildDate?: string | Date;
   /** SHA complet du commit, affiché sur 7 caractères. */
   sha?: string;
 }
@@ -54,12 +52,10 @@ export const AboutDialog = ({ open, onOpenChange, info, logo, title = "about.tit
   const { t } = useKrosoftTranslation();
   const locale = useDateFnsLocale();
 
-  const buildDate = info.date ?? info.buildDate;
-
   const rows = [
     { label: t("about.version"), value: info.version },
     { label: t("about.environment"), value: info.environment },
-    { label: t("about.buildDate"), value: buildDate ? formatBuildDate(buildDate, locale) : undefined },
+    { label: t("about.buildDate"), value: info.date ? formatBuildDate(info.date, locale) : undefined },
     { label: t("about.commit"), value: info.sha?.slice(0, 7) },
   ].filter(row => row.value);
 

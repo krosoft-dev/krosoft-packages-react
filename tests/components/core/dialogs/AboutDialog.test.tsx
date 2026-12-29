@@ -18,10 +18,4 @@ describe("AboutDialog", () => {
     expect(screen.getByText("4db145d")).toBeTruthy();
     expect(screen.queryByText("Healthy")).toBeNull();
   });
-
-  it("accepte encore buildDate", () => {
-    renderDialog({ version: "1.4.2", buildDate: "ancienne-date" });
-
-    expect(screen.getByText("ancienne-date")).toBeTruthy();
-  });
 });
